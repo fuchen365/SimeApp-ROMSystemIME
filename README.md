@@ -16,7 +16,7 @@ SimeApp 包含是语输入法的 Android、macOS 和 Fcitx5 前端。C++ 输入�
 | 桌面图标 | 显示（SettingsActivity 带 LAUNCHER） | **隐藏**（移除 MAIN/LAUNCHER） |
 | ABI 支持 | `arm64-v8a` + `x86_64` | **仅 `arm64-v8a`**（去掉 x86） |
 | 默认输入法候选 | `android:isDefault="false"` | **`true`**（`@bool/ime_is_default`） |
-| 开机自动设为默认 | 无 | **新增 `SimeApplication`**（系统应用时自动提升为默认） |
+| 开机自动设为默认 | 无 | **新增 `SimeBootReceiver`**（系统应用时于开机广播提升为默认） |
 
 ### 为什么内置后不会自动成为默认输入法
 
@@ -24,8 +24,12 @@ SimeApp 包含是语输入法的 Android、macOS 和 Fcitx5 前端。C++ 输入�
 `Settings.Secure.DEFAULT_INPUT_METHOD` 未被预设，首次开机会保留系统自带输入法。本 fork 通过两处改动解决：
 
 1. 将 `isDefault` 指向值为 `true` 的 bool 资源，使系统将其识别为默认候选；
-2. 新增 `SimeApplication`：应用作为**系统应用**（安装于 `/system/priv-app/` 或使用平台签名）运行时，
-   在启动时通过 `WRITE_SECURE_SETTINGS` 把自己写入 `DEFAULT_INPUT_METHOD` 并加入启用列表；普通安装的用户应用不会触发此逻辑，不影响正常手动设置流程。
+2. 新增 `SimeBootReceiver`：应用作为**系统应用**（安装于 `/system/priv-app/` 或使用平台签名）运行时，
+   在开机完成广播（`BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`）时通过 `WRITE_SECURE_SETTINGS` 把自己写入
+   `DEFAULT_INPUT_METHOD` 并加入启用列表；普通安装的用户应用不会触发此逻辑，不影响正常手动设置流程。
+
+   > 提升动作特意放在开机广播而非输入法进程启动时：若在输入法服务正绑定到输入框时改写默认输入法，
+   > 会重建输入连接，导致键盘弹出后**第一次按键丢失**（需重新点一下输入框）。开机时提升可完全避开该竞态。
 
 ### ROM 集成要点
 
@@ -40,7 +44,7 @@ SimeApp 包含是语输入法的 Android、macOS 和 Fcitx5 前端。C++ 输入�
 - **构建方式**：GitHub Actions 免费构建，workflow 见 `.github/workflows/build-rom-ime.yml`，手动触发即可；无需本地 NDK 环境。
 - **签名**：使用 AOSP platform 测试密钥签名，证书 SHA-256 为
   `C8:A2:E9:BC:CF:59:7C:2F:B6:DC:66:BE:E2:93:FC:13:F2:FC:47:EC:77:BC:6B:2B:0D:52:C1:1F:51:19:2A:B8`。
-  该签名使 `SimeApplication` 的自动设默认逻辑可用；请与 ROM 的平台签名保持一致。
+  该签名使 `SimeBootReceiver` 的自动设默认逻辑可用；请与 ROM 的平台签名保持一致。
 - **产出**：`SimeApp-ROM-IME-*.apk`，包名 `com.shiyu.sime`，仅含 `arm64-v8a` 原生库，无桌面图标。
 - **已知限制**：为兼容子模块中缺失的 CASIA 手写模型资产，构建使用 `-PincludeHandwriting=false`，
   不含手写键盘；拼音 / 九宫格 / 整句排序等核心输入功能不受影响。
