@@ -4,6 +4,7 @@
     <!-- ROM integration: allow a system-signed app to set itself as the
          default IME. Normal apps cannot obtain this permission. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".SimeApplication"
@@ -43,6 +44,19 @@
             android:name=".QuickPhraseEditActivity"
             android:label="添加常用语"
             android:exported="false" />
+
+        <!-- Promote to default IME at boot, not while the IME is being bound
+             to a text field (which could drop the first key press). -->
+        <receiver
+            android:name=".SimeBootReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.RECEIVE_BOOT_COMPLETED">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
     </application>
 
