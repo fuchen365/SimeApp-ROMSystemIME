@@ -35,6 +35,16 @@ SimeApp 包含是语输入法的 Android、macOS 和 Fcitx5 前端。C++ 输入�
   `def_default_input_method` 为 `com.shiyu.sime/.SimeService`，本 fork 的自动提升逻辑作为兜底；
 - 隐藏图标后，用户仍可通过「系统设置 → 输入法 → 是语 → 设置」进入设置页（`method.xml` 已声明 `settingsActivity`）。
 
+## 构建与签名（本 fork）
+
+- **构建方式**：GitHub Actions 免费构建，workflow 见 `.github/workflows/build-rom-ime.yml`，手动触发即可；无需本地 NDK 环境。
+- **签名**：使用 AOSP platform 测试密钥签名，证书 SHA-256 为
+  `C8:A2:E9:BC:CF:59:7C:2F:B6:DC:66:BE:E2:93:FC:13:F2:FC:47:EC:77:BC:6B:2B:0D:52:C1:1F:51:19:2A:B8`。
+  该签名使 `SimeApplication` 的自动设默认逻辑可用；请与 ROM 的平台签名保持一致。
+- **产出**：`SimeApp-ROM-IME-*.apk`，包名 `com.shiyu.sime`，仅含 `arm64-v8a` 原生库，无桌面图标。
+- **已知限制**：为兼容子模块中缺失的 CASIA 手写模型资产，构建使用 `-PincludeHandwriting=false`，
+  不含手写键盘；拼音 / 九宫格 / 整句排序等核心输入功能不受影响。
+
 ## 安装
 
 - Android 和 macOS 的正式版本可以直接去 [Release 页面](https://github.com/Ismantic/SimeApp/releases) 下载。
