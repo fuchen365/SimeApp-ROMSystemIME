@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mark Sime as a default-eligible IME so a system/ROM build can adopt
+         it as the default input method without manual user setup. -->
+    <bool name="ime_is_default">true</bool>
+</resources>

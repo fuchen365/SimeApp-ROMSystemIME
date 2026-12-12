@@ -58,7 +58,8 @@ android {
         versionName = "0.17.2"
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            // ROM build: ARM64 only, drop x86_64 support.
+            abiFilters += listOf("arm64-v8a")
         }
         externalNativeBuild {
             cmake {
