@@ -1,8 +1,39 @@
-# 是语输入法应用
+# 是语输入法应用（ROM 内置定制版）
+
+> 本仓库是 [Ismantic/SimeApp](https://github.com/Ismantic/SimeApp) 的定制 fork，
+> 面向将「是语输入法」内置到 Android ROM 并作为**系统默认输入法**的场景。定制内容见下方「ROM 内置定制说明」。
 
 SimeApp 包含是语输入法的 Android、macOS 和 Fcitx5 前端。C++ 输入引擎、CLI
 工具及模型训练流水线位于独立的
 [Sime](https://github.com/Ismantic/Sime) 仓库。
+
+## ROM 内置定制说明
+
+本 fork 相对上游的 Android 部分做了以下修改，使其适合预装到 ROM 并自动成为默认输入法：
+
+| 项目 | 上游默认 | 本 fork |
+| --- | --- | --- |
+| 桌面图标 | 显示（SettingsActivity 带 LAUNCHER） | **隐藏**（移除 MAIN/LAUNCHER） |
+| ABI 支持 | `arm64-v8a` + `x86_64` | **仅 `arm64-v8a`**（去掉 x86） |
+| 默认输入法候选 | `android:isDefault="false"` | **`true`**（`@bool/ime_is_default`） |
+| 开机自动设为默认 | 无 | **新增 `SimeApplication`**（系统应用时自动提升为默认） |
+
+### 为什么内置后不会自动成为默认输入法
+
+上游 `method.xml` 中 `android:isDefault="false"`，系统因此不把它当作默认输入法候选；并且
+`Settings.Secure.DEFAULT_INPUT_METHOD` 未被预设，首次开机会保留系统自带输入法。本 fork 通过两处改动解决：
+
+1. 将 `isDefault` 指向值为 `true` 的 bool 资源，使系统将其识别为默认候选；
+2. 新增 `SimeApplication`：应用作为**系统应用**（安装于 `/system/priv-app/` 或使用平台签名）运行时，
+   在启动时通过 `WRITE_SECURE_SETTINGS` 把自己写入 `DEFAULT_INPUT_METHOD` 并加入启用列表；普通安装的用户应用不会触发此逻辑，不影响正常手动设置流程。
+
+### ROM 集成要点
+
+- 将 APK 放入 `/system/priv-app/Sime/`（或对应分区的 priv-app），设置正确权限（目录 `0755`、APK `0644`）；
+- 若依赖 `WRITE_SECURE_SETTINGS`，需使用与 ROM 匹配的平台签名，或将应用加入 ROM 的 privileged permissions 白名单；
+- 更规范的做法是在 ROM 的 `frameworks/base/core/res/res/values/defaults.xml` 中预设
+  `def_default_input_method` 为 `com.shiyu.sime/.SimeService`，本 fork 的自动提升逻辑作为兜底；
+- 隐藏图标后，用户仍可通过「系统设置 → 输入法 → 是语 → 设置」进入设置页（`method.xml` 已声明 `settingsActivity`）。
 
 ## 安装
 
