@@ -1,0 +1,54 @@
+name: Build SimeApp ROM IME (AOSP platform signed)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android SDK / NDK / CMake
+        run: |
+          SDK="$ANDROID_HOME"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;30.0.14904198" "cmake;3.22.1"
+
+      - name: Prepare signing keystore
+        env:
+          KB64: ${{ secrets.SIGNING_KEY_STORE_BASE64 }}
+          SPW: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          KAL: ${{ secrets.SIGNING_KEY_ALIAS }}
+          KPW: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/signing"
+          echo "$KB64" | base64 -d > "$GITHUB_WORKSPACE/signing/platform.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$GITHUB_WORKSPACE/signing/platform.jks" "$SPW" "$KAL" "$KPW" \
+            > "$GITHUB_WORKSPACE/Android/keystore.properties"
+          echo "keystore.properties prepared"
+
+      - name: Build release APK
+        working-directory: Android
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SimeApp-ROM-IME-platform-signed
+          path: Android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
