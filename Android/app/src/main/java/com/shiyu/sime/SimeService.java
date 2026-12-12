@@ -196,9 +196,23 @@ public class SimeService extends InputMethodService
         }
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
-        // Walk back `count` grapheme clusters and delete that many UTF-16
-        // chars in one call. Without this, emoji (surrogate pairs) and
-        // ZWJ sequences (家庭表情等) take multiple presses to disappear.
+        // If the field currently has a non-empty selection (e.g. a dialog
+        // pre-selects the filename, or the user long-pressed to select text),
+        // deleteSurroundingText(n, 0) is unreliable: on many editors it
+        // leaves the selection intact so the backspace appears to do nothing.
+        // Android's standard way to delete a selection is KEYCODE_DEL, which
+        // lets the app delete the selected range itself. This also fixes the
+        // "cannot delete bulk-selected text, only one char at a time" report.
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected != null && selected.length() > 0) {
+            ic.finishComposingText();
+            ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL));
+            ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL));
+            return;
+        }
+        // No selection: walk back `count` grapheme clusters and delete that
+        // many UTF-16 chars in one call. Without this, emoji (surrogate pairs)
+        // and ZWJ sequences (家庭表情等) take multiple presses to disappear.
         ic.deleteSurroundingText(graphemeUnitsBefore(ic, count), 0);
     }
 
